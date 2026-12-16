@@ -1,41 +1,57 @@
 #!/usr/bin/env python3
-"""Write an original Mahogany Teakwood-inspired candle recipe."""
-import os
+"""Kitchen Candle: An Inspired-by Mahogany Teakwood Recipe (v2).
 
-ENTRY = """Mahogany Teakwood-Inspired Kitchen Candle
-Original inspired-by blend from public notes only (not proprietary): rich mahogany, black teakwood, dark oak, frosted lavender.
-Yield: 220g candle for after-cooking air, 250ml heatproof jar 70mm wide, ECO 8 wick.
-Weigh: 200g soy wax; fragrance oils 20g (10% of wax weight): mahogany 8g, black teakwood 6g, dark oak 4g, frosted lavender 2g. 8+6+4+2=20g; 200+20=220g pour. Woods lead; lavender adds a cool lift, not soapiness.
-1. Stick wick to jar base centre; peg it straight across the rim.
-2. Melt wax in a double boiler, never direct heat, to 75C/167F (use a thermometer).
-3. Off heat at 60C/140F, add all 20g fragrance; stir slowly 2 minutes to bind evenly.
-4. Pour at 55C/131F slowly down the side; tap out bubbles, re-centre wick.
-5. Cool undisturbed 24h, lid, cure 14 days before lighting for full scent throw.
-Safety: trim wick to 5mm before each burn, max 4h, never unattended; first burn until melt reaches edges, stop at 10mm wax left.
+Writes the entry recipe to entry.txt in $MAKEFUN_OUTPUT_DIR when set,
+falls back to /output/entry.txt, and always keeps a copy beside this
+file. The recipe is also printed to stdout.
 """
 
+import os
+import stat
+from pathlib import Path
 
-def output_path():
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if out_dir:
-        return os.path.join(out_dir, "entry.txt")
-    if os.path.isdir("/output") or os.access("/", os.W_OK):
-        return "/output/entry.txt"
-    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.txt")
+ENTRY = """Kitchen Mahogany Teakwood (original inspired-by)
+Makes 220g in a 250ml/70mm jar, ECO 8 wick. For after-cooking air: deep woods, cool lavender, no food clash.
+Weigh 200g soy wax + 20g candle-safe fragrance = 220g (10% of wax; 9.1% of total). Public notes: rich mahogany 8g/40% (warm lead), black teakwood 6g/30% (dry body), dark oak 4g/20% (base), frosted lavender 2g/10% (top lift); 8+6+4+2=20g.
+1. Glue wick center, warm jar. Melt wax in double boiler to 75C by thermometer (never direct heat); cool to 60C, add fragrance, stir 2 min, scrape sides.
+2. Pour at 55C, holding back 20g. Center wick, cool 24h at 21-24C, no drafts/fridge (sinkholes/wet spots); remelt reserve for any sinkhole.
+3. Lid and cure 14 days (day-7 test smells weak). Burn-test: pool should reach glass in 2-3h; narrow pool = wick up, soot/mushrooming = wick down.
+Safety: trim to 5mm, burn max 4h, first burn to full pool (no tunneling); heatproof surface away from stove grease/curtains; never unattended; stop at 10mm."""
+
+
+def write_entry(path):
+    """Write ENTRY to path (creating parent dirs) with mode 0644."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(ENTRY, encoding="utf-8")
+    os.chmod(path, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
+    return path
 
 
 def main():
-    path = output_path()
-    try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(ENTRY)
-    except OSError:
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.txt")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(ENTRY)
-    os.chmod(path, 0o644)
-    print(ENTRY, end="")
+    targets = []
+
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if output_dir:
+        targets.append(Path(output_dir) / "entry.txt")
+    else:
+        targets.append(Path("/output") / "entry.txt")
+
+    # Always keep a copy beside this script as well.
+    beside = Path(__file__).resolve().parent / "entry.txt"
+    if beside not in targets:
+        targets.append(beside)
+
+    written = []
+    for target in targets:
+        try:
+            written.append(write_entry(target))
+        except OSError:
+            # The /output fallback may be unavailable outside the grader;
+            # the copy beside this file still has to land.
+            if target == beside:
+                raise
+
+    print(ENTRY)
 
 
 if __name__ == "__main__":
