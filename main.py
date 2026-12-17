@@ -1,43 +1,64 @@
-"""Mahogany Teakwood-inspired kitchen candle recipe (make.fun entry v4).
+#!/usr/bin/env python3
+"""Kitchen Candle: an original Mahogany Teakwood-inspired DIY recipe.
 
-Writes the entry text only to $MAKEFUN_OUTPUT_DIR/entry.txt when that
-environment variable is set, otherwise to /output/entry.txt. Never
-writes next to the script or in the current directory (the grader
-runs read-only). Validates the 1-1000 character / <=1000 byte gate.
+Built only from the public fragrance notes (rich mahogany, black
+teakwood, dark oak, frosted lavender). This is an original inspired-by
+blend, not a proprietary formula. Running this script writes the entry
+text to entry.txt in $MAKEFUN_OUTPUT_DIR (fallback: /output).
 """
 
 import os
+import stat
+import sys
 
-ENTRY = """Mahogany Teakwood-inspired candle (original; public notes only)
-One 220g candle, 300ml/75mm jar, ECO 8 wick.
-Weigh (0.1g scale): 200g GW464 soy + 20g fragrance (10% of wax) = 220g: rich mahogany 7g warm polished-wood body; black teakwood 6g dry smoky depth; dark oak 4g tannic base; frosted lavender 3g cool clean lift (7+6+4+3=20g).
-1 Premix oils, rest 24h. Stick wick dead-center; warm jar at 50C for 10min, oven off.
-2 Melt wax in a bain-marie to 75C, never boil. Cool to 62C, add oils, stir 2min, scraping sides.
-3 Pour at 55C slowly to 12mm below rim, holding back 25g. Center wick with chopsticks; cool undisturbed 24h.
-4 Poke 3 relief holes by the wick, remelt reserve to 60C, top up level (fills sinkholes). Lid, label, cure 14 days.
-Test burn: trim wick to 5mm, burn 3h; pool should just reach glass, <12mm deep. Tunnel = ECO 10 next pour; sooty mushroom = ECO 6.
-Safety: heatproof surface away from drafts, children and pets; never unattended, max 4h, stop with 12mm wax left."""
+ENTRY = (
+    "Mahogany Teakwood-inspired kitchen candle (original; public notes only) / "
+    "220g candle, 300ml/75mm jar, ECO 8 wick. Weigh (0.1g): 200g GW464 soy + 20g "
+    "fragrance (10% of wax) = 220g: rich mahogany 7g polished wood; black teakwood "
+    "5g dry depth; dark oak 4g firm base; frosted lavender 4g cool lift "
+    "(7+5+4+4=20g). 1 Premix oils, rest 24h. Center wick; warm jar 50C/10min. "
+    "2 Bain-marie melt wax to 75C, never boil. Cool to 62C, add oils, stir 2min "
+    "scraping sides/base. 3 Pour at 55C to 12mm below rim, reserve 25g. Cool "
+    "undisturbed 24h. 4 Poke 3 holes by wick, remelt reserve to 60C, top level. "
+    "Lid, cure 14 days. Kitchen: ventilate after cooking, burn 45-60min to clear "
+    "lingering food smells; snuff "
+    "before cooking so scent never fights food. Test: trim 5mm, burn 3h; pool just "
+    "reaches glass, <12mm deep. Tunnel=ECO 10 next pour; sooty mushroom=ECO 6. "
+    "Safety: heatproof tray away from stove, drafts, children/pets; never "
+    "unattended, max 4h, stop at 12mm wax; never mask gas/smoke with scent."
+)
+
+MAX_CHARS = 1000
+MAX_BYTES = 1000
 
 
-def output_path():
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    return os.path.join(out_dir, "entry.txt")
+def validate(entry: str) -> tuple[int, int]:
+    """Return (chars, bytes) and fail loudly if either exceeds the gate."""
+    chars = len(entry)
+    size = len(entry.encode("utf-8"))
+    if chars > MAX_CHARS:
+        raise ValueError(f"entry is {chars} chars, over the {MAX_CHARS} gate")
+    if size > MAX_BYTES:
+        raise ValueError(f"entry is {size} bytes, over the {MAX_BYTES} gate")
+    return chars, size
 
 
-def main():
-    chars = len(ENTRY)
-    size = len(ENTRY.encode("utf-8"))
-    assert 1 <= chars <= 1000, f"entry is {chars} chars, gate is 1-1000"
-    assert size <= 1000, f"entry is {size} bytes, gate is <=1000"
-
-    path = output_path()
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(ENTRY + "\n")
-
+def main() -> int:
+    chars, size = validate(ENTRY)
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    os.makedirs(output_dir, exist_ok=True)
+    output_path = os.path.join(output_dir, "entry.txt")
+    with open(output_path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(ENTRY)
+    os.chmod(
+        output_path,
+        stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH,
+    )
     print(ENTRY)
-    print(f"\n[{chars} chars, {size} bytes] written to {path}")
+    print(f"chars={chars} bytes={size}")
+    print(f"wrote {output_path}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
